@@ -10,6 +10,17 @@ func NewNoise(seed uint64) Noise {
 	return Noise{seed: seed}
 }
 
+func (n Noise) FBM(x, y float64, octaves int) float64 {
+	sum, amp, freq, total := 0.0, 0.5, 1.0, 0.0
+	for i := 0; i < octaves; i++ {
+		sum += amp * n.Value(x*freq, y*freq)
+		total += amp
+		amp *= 0.5
+		freq *= 2
+	}
+	return sum / total
+}
+
 func (n Noise) hash(x, y int) float64 {
 	h := n.seed ^ uint64(x)*0x9E3779B97F4A7C15 ^ uint64(y)^0xC2B2AE3D27D4EB4F
 	h ^= h >> 33
