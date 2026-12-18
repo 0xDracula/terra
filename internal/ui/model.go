@@ -13,7 +13,8 @@ import (
 
 type Model struct {
 	width, height int
-	
+
+	seed uint64
 	terrain *world.Heightmap
 
 	frame int
@@ -22,7 +23,7 @@ type Model struct {
 	fpsSince time.Time
 }
 
-func New() Model {
+func New(seed uint64) Model {
 	return Model{}
 }
 
@@ -34,7 +35,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
-		m.terrain = world.Generate(1, m.width, max((m.height-1)*2, 2))
+		m.terrain = world.Generate(m.seed, m.width, max((m.height-1)*2, 2))
 
 	case tea.KeyPressMsg:
 		switch msg.String() {
@@ -71,7 +72,7 @@ func (m Model) View() tea.View {
 
 	terrain := render.HalfBlock(render.Terrain(m.terrain))
 	status := lipgloss.NewStyle().Faint(true).
-		Render(fmt.Sprintf("terra - frame %d - %.0f fps - q to quit", m.frame, m.fps))
+		Render(fmt.Sprintf("terra - seed %d - %.0f fps - q to quit", m.seed, m.fps))
 	
 	v := tea.NewView(terrain + "\n" + status)
 	v.AltScreen = true
