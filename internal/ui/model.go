@@ -6,10 +6,15 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	
+	"github.com/0xDracula/terra/internal/render"
+	"github.com/0xDracula/terra/internal/world"
 )
 
 type Model struct {
 	width, height int
+	
+	terrain *world.Heightmap
 
 	frame int
 	fps float64
@@ -18,7 +23,9 @@ type Model struct {
 }
 
 func New() Model {
-	return Model{}
+	return Model{
+		terrain: world.Generate(1, 80, 46),
+	}
 }
 
 func (m Model) Init() tea.Cmd {
@@ -59,10 +66,11 @@ func (m *Model) measureFPS(now time.Time) {
 }
 
 func (m Model) View() tea.View {
-	text := fmt.Sprintf("terra - %d×%d\n\nframe %d - %.0f fps\n\npress q to quit", m.width, m.height, m.frame, m.fps)
-	centered := lipgloss.NewStyle().Align(lipgloss.Center).Render(text)
-
-	v := tea.NewView(lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, centered))
+	terrain := render.HalfBlock(render.Terrain(m.terrain))
+	status := lipgloss.NewStyle().Faint(true).
+		Render(fmt.Sprintf("terra - frame %d - %.0f fps - q to quit", m.frame, m.fps))
+	
+	v := tea.NewView(terrain + "\n" + status)
 	v.AltScreen = true
 	return v
 }
