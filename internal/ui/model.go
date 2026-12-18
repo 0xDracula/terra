@@ -23,9 +23,7 @@ type Model struct {
 }
 
 func New() Model {
-	return Model{
-		terrain: world.Generate(1, 80, 46),
-	}
+	return Model{}
 }
 
 func (m Model) Init() tea.Cmd {
@@ -36,6 +34,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+		m.terrain = world.Generate(1, m.width, max((m.height-1)*2, 2))
 
 	case tea.KeyPressMsg:
 		switch msg.String() {
@@ -66,6 +65,10 @@ func (m *Model) measureFPS(now time.Time) {
 }
 
 func (m Model) View() tea.View {
+	if m.terrain == nil {
+		return tea.NewView("")
+	}
+
 	terrain := render.HalfBlock(render.Terrain(m.terrain))
 	status := lipgloss.NewStyle().Faint(true).
 		Render(fmt.Sprintf("terra - frame %d - %.0f fps - q to quit", m.frame, m.fps))
