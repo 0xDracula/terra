@@ -19,3 +19,19 @@ func TestFluxGathersIntoChannels(t *testing.T) {
 		t.Fatalf("busiest cell has %.1f flow, mean is %.2f: water isn't gathering", peak, mean)
 	}
 }
+
+func TestStepIsDeterministic(t *testing.T) {
+	a := New(42, 100, 60)
+	b := New(42, 100, 60)
+
+	for range 200 {
+		a.Step()
+		b.Step()
+	}
+
+	for i := range a.Terrain.Data {
+		if a.Terrain.Data[i] != b.Terrain.Data[i] {
+			t.Fatalf("worlds with the same seed differ at cell %d", i)
+		}
+	}
+}
