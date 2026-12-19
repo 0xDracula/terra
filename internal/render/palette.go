@@ -62,4 +62,5 @@ var (
 	Snow   = hex(0xf0f4fa)
 	Char   = hex(0x241c17)
 	Ember  = hex(0xff6a1e)
+	Bird   = hex(0x20201e)
 )

@@ -124,8 +124,22 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 			img.Set(x, y, col)
 		}
 	}
+
+	for i := range w.Birds {
+		b := w.Birds[i]
+		bx, by := int(b.X), int(b.Y)
+		for _, p := range birdShape {
+			px, py := bx+p[0], by+p[1]
+			if px < 0 || py < 0 || px >= hm.W || py >= hm.H {
+				continue
+			}
+			img.Set(px, py, mix(img.At(px, py), Bird, 0.8))
+		}
+	}
 	return img
 }
+
+var birdShape = [3][2]int{{0, 0}, {-1, -1}, {1, -1}}
 
 func snowlineFor(dayF float64) float64 {
 	return snowHi - (snowHi-snowLo)*(1-dayF)
