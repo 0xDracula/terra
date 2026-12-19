@@ -7,40 +7,52 @@ import (
 )
 
 const (
-	fluxFade = 0.985
+	fluxFade    = 0.985
 	warmUpTicks = 6000
+	lakeEvery   = 30
 )
 
 type World struct {
 	Terrain *world.Heightmap
-	Flux []float64
-	Eroded float64
+	Flux    []float64
+	Lakes   []float64
+	Eroded  float64
 
-	rng *rand.Rand
+	rng   *rand.Rand
+	ticks int
 }
 
 func New(seed uint64, w, h int) *World {
 	wd := &World{
 		Terrain: world.Generate(seed, w, h),
-		Flux: make([]float64, w*h),
-		rng: rand.New(rand.NewPCG(seed, 0x7e77a)),
+		Flux:    make([]float64, w*h),
+		rng:     rand.New(rand.NewPCG(seed, 0x7e77a)),
 	}
 
 	for range warmUpTicks {
-		wd.Step()
+		wd.rain()
 	}
 	wd.Eroded = 0
+	wd.Lakes = FillLakes(wd.Terrain)
 
 	return wd
 }
 
 func (w *World) Step() {
+	w.rain()
+
+	w.ticks++
+	if w.ticks%lakeEvery == 0 {
+		w.Lakes = FillLakes(w.Terrain)
+	}
+}
+
+func (w *World) rain() {
 	for i := range w.Flux {
 		w.Flux[i] *= fluxFade
 	}
 
 	drops := max(1, w.Terrain.W*w.Terrain.H/250)
-
 	for range drops {
 		x := w.rng.IntN(w.Terrain.W)
 		y := w.rng.IntN(w.Terrain.H)
