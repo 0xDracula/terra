@@ -8,14 +8,18 @@ import (
 	"github.com/0xDracula/terra/internal/world"
 )
 
-var sun = normalize(-0.6, -0.6, 0.55)
+var (
+	sun     = normalize(-0.6, -0.6, 0.55)
+	ripples = world.NewNoise(7)
+)
 
 const ambient = 0.45
 
-func Terrain(w *sim.World) *Image {
+func Terrain(w *sim.World, frame int) *Image {
 	hm := w.Terrain
 	img := NewImage(hm.W, hm.H)
 	relief := 0.28 * float64(hm.W)
+	t := float64(frame)
 
 	for y := 0; y < hm.H; y++ {
 		for x := 0; x < hm.W; x++ {
@@ -32,6 +36,14 @@ func Terrain(w *sim.World) *Image {
 				shade = sun[2]
 			}
 
+			if isWater(w, x, y) {
+				if onShore(w, x, y) {
+					base = mix(base, Foam, 0.3+0.2*math.Sin(t*0.06+float64(x+y)*0.5))
+				}
+				wave := ripples.Value(float64(x)*0.35+t*0.015, float64(y)*0.6+t*0.01)
+				base = scale(base, 1+(wave-0.5)*0.12)
+			}
+
 			light := ambient + (1-ambient)*shade
 			img.Set(x, y, scale(base, light*1.1))
 		}
@@ -41,6 +53,23 @@ func Terrain(w *sim.World) *Image {
 
 func mix1(a, b, t float64) float64 {
 	return a + (b-a)*t
+}
+
+func isWater(w *sim.World, x, y int) bool {
+	return w.Terrain.At(x, y) < world.SeaLevel || w.Lakes[y*w.Terrain.W+x] > 0
+}
+
+func onShore(w *sim.World, x, y int) bool {
+	for _, d := range [4][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+		nx, ny := x+d[0], y+d[1]
+		if nx < 0 || ny < 0 || nx >= w.Terrain.W || ny >= w.Terrain.H {
+			continue
+		}
+		if !isWater(w, nx, ny) {
+			return true
+		}
+	}
+	return false
 }
 
 func groundColor(h float64) color.RGBA {
