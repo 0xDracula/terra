@@ -37,7 +37,7 @@ func hex(v uint32) color.RGBA {
 
 var LandRamp = Ramp{
 	{0.000, hex(0xe0cf94)},
-	{0.025, hex(0xa9c46a)},
+	{0.010, hex(0xa9c46a)},
 	{0.200, hex(0x7aa64b)},
 	{0.420, hex(0x557f39)},
 	{0.560, hex(0x7d6d55)},

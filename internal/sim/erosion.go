@@ -9,8 +9,8 @@ import (
 const (
 	maxSteps = 70
 	capacity = 0.6
-	pickUp = 0.1
-	maxDig = 0.4
+	pickUp = 0.001
+	maxDig = 0.007
 	settle = 0.3
 )
 
@@ -37,8 +37,7 @@ func Drop(hm *world.Heightmap, flux []float64, x, y int) float64 {
 		drop := h - low
 		limit := drop * capacity
 		if sediment < limit {
-			dig := min((limit-sediment)*pickUp, drop*maxDig)
-			hm.Set(x, y, h-dig)
+			dig := carve(hm, x, y, min((limit-sediment)*pickUp, drop*maxDig))
 			sediment += dig
 			eroded += dig
 		} else {
@@ -47,7 +46,7 @@ func Drop(hm *world.Heightmap, flux []float64, x, y int) float64 {
 			sediment -= put
 		}
 
-		flux[y+hm.W+x]++
+		flux[y*hm.W+x]++
 
 		x, y = nx, ny
 	}
@@ -70,4 +69,28 @@ func lowestNeightbour(hm *world.Heightmap, x, y int) (int, int, float64) {
 		}
 	}
 	return bx, by, low
+}
+
+var brush = [9][3]float64{
+	{-1, -1, 0.05}, {0, -1, 0.1}, {1, -1, 0.05},
+	{-1, 0, 0.1}, {0, 0, 0.4}, {1, 0, 0.1},
+	{-1, 1, 0.05}, {0, 1, 0.1}, {1, 1, 0.05},
+}
+
+func carve(hm *world.Heightmap, x, y int, amount float64) float64 {
+	taken := 0.0
+	for _, b := range brush {
+		nx, ny := x+int(b[0]), y+int(b[1])
+		if nx < 0 || ny < 0 || nx >= hm.W || ny >= hm.H {
+			continue
+		}
+		h := hm.At(nx, ny)
+		if h < world.SeaLevel {
+			continue
+		}
+		dig := amount * b[2]
+		hm.Set(nx, ny, h-dig)
+		taken += dig
+	}
+	return taken
 }
