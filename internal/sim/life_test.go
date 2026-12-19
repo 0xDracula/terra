@@ -42,3 +42,41 @@ func TestLandIsDrierThanWater(t *testing.T) {
 		t.Fatalf("sea moisture %.3f is not above land %.3f", seaSum/seaN, landSum/landN)
 	}
 }
+
+func TestVegGrowsOnSuitableLandOnly(t *testing.T) {
+	w := New(42, 120, 80)
+
+	var grown int
+	for i, v := range w.Veg {
+		if v < 0 || v > 1 {
+			t.Fatalf("veg %.3f at cell %d is out of range", v, i)
+		}
+		h := w.Terrain.Data[i]
+		if h < world.SeaLevel && v != 0 {
+			t.Fatalf("veg %.3f on water at cell %d", v, i)
+		}
+		if h >= vegBandHi && v != 0 {
+			t.Fatalf("veg %.3f above the growth band at cell %d", v, i)
+		}
+		if v > 0.5 {
+			grown++
+		}
+	}
+	if grown == 0 {
+		t.Fatal("expected vegetation on suitable land after warm-up")
+	}
+}
+
+func TestVegIsDeterministic(t *testing.T) {
+	a := New(7, 100, 70)
+	b := New(7, 100, 70)
+	for range 500 {
+		a.Step()
+		b.Step()
+	}
+	for i := range a.Veg {
+		if a.Veg[i] != b.Veg[i] {
+			t.Fatalf("veg diverged at cell %d: %v vs %v", i, a.Veg[i], b.Veg[i])
+		}
+	}
+}

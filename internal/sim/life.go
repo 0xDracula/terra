@@ -2,7 +2,14 @@ package sim
 
 import "github.com/0xDracula/terra/internal/world"
 
-const moistBand = 6.0
+const (
+	moistBand = 6.0
+	vegGrow   = 0.004
+	vegDie    = 0.001
+	vegMoist  = 0.08
+	vegBandHi = 0.75
+	vegWarmUp = 400
+)
 
 func (w *World) computeMoisture() {
 	hm := w.Terrain
@@ -20,6 +27,18 @@ func (w *World) computeMoisture() {
 	}
 	for pass := 0; pass < 3; pass++ {
 		blur3(hm.W, hm.H, m)
+	}
+}
+
+func (w *World) growVeg() {
+	hm := w.Terrain
+	for i := range w.Veg {
+		h := hm.Data[i]
+		if h >= world.SeaLevel && h < vegBandHi && w.Moisture[i] > vegMoist {
+			w.Veg[i] = min(1, w.Veg[i]+vegGrow)
+		} else {
+			w.Veg[i] = max(0, w.Veg[i]-vegDie)
+		}
 	}
 }
 

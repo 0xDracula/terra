@@ -20,6 +20,7 @@ type World struct {
 	Flux     []float64
 	Lakes    []float64
 	Moisture []float64
+	Veg      []float64
 	Eroded   float64
 	Seed     uint64
 
@@ -42,6 +43,11 @@ func New(seed uint64, w, h int) *World {
 	wd.Lakes = FillLakes(wd.Terrain)
 	wd.computeMoisture()
 
+	wd.Veg = make([]float64, w*h)
+	for range vegWarmUp {
+		wd.growVeg()
+	}
+
 	return wd
 }
 
@@ -55,6 +61,7 @@ func (w *World) Step() {
 	if w.ticks%moistEvery == 0 {
 		w.computeMoisture()
 	}
+	w.growVeg()
 }
 
 func (w *World) rain(underClouds bool) {
