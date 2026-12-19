@@ -24,6 +24,19 @@ func TestShadowsAreCachedBetweenFrames(t *testing.T) {
 	}
 }
 
+func TestCloudFieldMatchesWorld(t *testing.T) {
+	wd := sim.New(9, 30, 20)
+	f := cloudField(wd)
+
+	for y := 0; y < wd.Terrain.H; y++ {
+		for x := 0; x < wd.Terrain.W; x++ {
+			if f[y*wd.Terrain.W+x] != wd.Cloud(x, y) {
+				t.Fatalf("cloud buffer differs from Cloud at %d,%d", x, y)
+			}
+		}
+	}
+}
+
 func TestResizeInvalidatesShadowCache(t *testing.T) {
 	small := sim.New(1, 40, 24)
 	big := sim.New(1, 48, 24)

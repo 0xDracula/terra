@@ -8,7 +8,10 @@ import (
 	"github.com/0xDracula/terra/internal/world"
 )
 
-var ripples = world.NewNoise(7)
+var (
+	ripples   = world.NewNoise(7)
+	rainNoise = world.NewNoise(13)
+)
 
 const shadowEvery = 8
 
@@ -35,7 +38,11 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 		r.w, r.h = hm.W, hm.H
 	}
 	lit := r.shadow
+	cloud := cloudField(w)
 	cloudLit := sk.lit(color.RGBA{R: 255, G: 255, B: 255, A: 255}, sk.Dir[2])
+	rainLit := sk.lit(color.RGBA{R: 140, G: 148, B: 160, A: 255}, sk.Dir[2])
+	streakLit := sk.lit(color.RGBA{R: 175, G: 224, B: 255, A: 255}, sk.Dir[2])
+	offX, offY := int(sk.Dir[0]*6+0.5), int(sk.Dir[1]*6+0.5)
 
 	for y := 0; y < hm.H; y++ {
 		for x := 0; x < hm.W; x++ {
@@ -60,14 +67,33 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 				base = scale(base, 1+(wave-0.5)*0.12)
 			}
 
-			col := sk.lit(base, shade*lit[y*hm.W+x])
-			if cl := w.Cloud(x, y); cl > 0 {
-				col = mix(col, cloudLit, 0.72*cl)
+			sx := min(max(x+offX, 0), hm.W-1)
+			sy := min(max(y+offY, 0), hm.H-1)
+			cloudShadow := cloud[sy*hm.W+sx]
+			col := sk.lit(base, shade*lit[y*hm.W+x]*(1-0.45*cloudShadow))
+
+			if cl := cloud[y*hm.W+x]; cl > 0 {
+				dense := smoothstep(0.55, 0.85, cl)
+				col = mix(col, mix(cloudLit, rainLit, dense), 0.72*cl)
+				if dense > 0.1 && rainNoise.Value(float64(x)*0.8, float64(y)*0.3-t*0.5) > 0.7 {
+					col = mix(col, streakLit, 0.5*dense)
+				}
 			}
 			img.Set(x, y, col)
 		}
 	}
 	return img
+}
+
+func cloudField(w *sim.World) []float64 {
+	hm := w.Terrain
+	f := make([]float64, hm.W*hm.H)
+	for y := 0; y < hm.H; y++ {
+		for x := 0; x < hm.W; x++ {
+			f[y*hm.W+x] = w.Cloud(x, y)
+		}
+	}
+	return f
 }
 
 func mix1(a, b, t float64) float64 {
