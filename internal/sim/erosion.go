@@ -13,6 +13,7 @@ const (
 	maxDig = 0.007
 	settle = 0.3
 	pitKeep = 0.1
+	delta = 0.5
 )
 
 var neighbours = [8][2]int{
@@ -27,6 +28,8 @@ func Drop(hm *world.Heightmap, flux []float64, x, y int) float64 {
 	for step := 0; step < maxSteps; step++ {
 		h := hm.At(x, y)
 		if h < world.SeaLevel {
+			room := max(world.SeaLevel-0.001-h, 0)
+			hm.Set(x, y, h+min(sediment*delta, room))
 			return eroded
 		}
 
