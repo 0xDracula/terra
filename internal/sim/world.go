@@ -10,16 +10,18 @@ const (
 	fluxFade    = 0.985
 	warmUpTicks = 6000
 	lakeEvery   = 30
+	moistEvery  = 15
 	cloudRain   = 0.3
 	rainLeak    = 0.25
 )
 
 type World struct {
-	Terrain *world.Heightmap
-	Flux    []float64
-	Lakes   []float64
-	Eroded  float64
-	Seed    uint64
+	Terrain  *world.Heightmap
+	Flux     []float64
+	Lakes    []float64
+	Moisture []float64
+	Eroded   float64
+	Seed     uint64
 
 	rng   *rand.Rand
 	ticks int
@@ -38,6 +40,7 @@ func New(seed uint64, w, h int) *World {
 	}
 	wd.Eroded = 0
 	wd.Lakes = FillLakes(wd.Terrain)
+	wd.computeMoisture()
 
 	return wd
 }
@@ -48,6 +51,9 @@ func (w *World) Step() {
 	w.ticks++
 	if w.ticks%lakeEvery == 0 {
 		w.Lakes = FillLakes(w.Terrain)
+	}
+	if w.ticks%moistEvery == 0 {
+		w.computeMoisture()
 	}
 }
 
