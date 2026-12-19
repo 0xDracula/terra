@@ -23,6 +23,7 @@ const (
 type Bird struct {
 	X, Y   float64
 	VX, VY float64
+	flock  int
 }
 
 func (w *World) spawnBirds() {
@@ -45,12 +46,14 @@ func (w *World) spawnBirds() {
 
 	w.Birds = make([]Bird, n)
 	for i := range w.Birds {
-		c := cs[i*flocks/n]
+		fi := i * flocks / n
+		c := cs[fi]
 		w.Birds[i] = Bird{
-			X:  math.Mod(c.x+(w.rng.Float64()-0.5)*birdSpawn+fw, fw),
-			Y:  math.Mod(c.y+(w.rng.Float64()-0.5)*birdSpawn+fh, fh),
-			VX: c.vx,
-			VY: c.vy,
+			X:     math.Mod(c.x+(w.rng.Float64()-0.5)*birdSpawn+fw, fw),
+			Y:     math.Mod(c.y+(w.rng.Float64()-0.5)*birdSpawn+fh, fh),
+			VX:    c.vx,
+			VY:    c.vy,
+			flock: fi,
 		}
 	}
 }
@@ -78,19 +81,21 @@ func (w *World) flock() {
 			dx := wrapDelta(b.X-o.X, fw)
 			dy := wrapDelta(b.Y-o.Y, fh)
 			d2 := dx*dx + dy*dy
-			if d2 == 0 || d2 > birdView*birdView {
+			if d2 == 0 {
 				continue
 			}
-			cohX -= dx
-			cohY -= dy
-			aliX += o.VX
-			aliY += o.VY
-			cnt++
 			if d2 < birdSep*birdSep {
 				d := math.Sqrt(d2)
 				sepX += dx / d
 				sepY += dy / d
 				scnt++
+			}
+			if b.flock == o.flock && d2 < birdView*birdView {
+				cohX -= dx
+				cohY -= dy
+				aliX += o.VX
+				aliY += o.VY
+				cnt++
 			}
 		}
 

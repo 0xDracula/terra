@@ -49,6 +49,33 @@ func TestBirdsRoostAtNight(t *testing.T) {
 	}
 }
 
+func TestFlocksStaySeparate(t *testing.T) {
+	w := New(7, 160, 120)
+	for range 6000 {
+		w.Step()
+	}
+	fw, fh := float64(w.Terrain.W), float64(w.Terrain.H)
+	var sameSum, diffSum float64
+	var sameN, diffN int
+	for i := range w.Birds {
+		for j := i + 1; j < len(w.Birds); j++ {
+			a, b := w.Birds[i], w.Birds[j]
+			d := math.Hypot(wrapDelta(a.X-b.X, fw), wrapDelta(a.Y-b.Y, fh))
+			if a.flock == b.flock {
+				sameSum += d
+				sameN++
+			} else {
+				diffSum += d
+				diffN++
+			}
+		}
+	}
+	same, diff := sameSum/float64(sameN), diffSum/float64(diffN)
+	if same > diff*0.6 {
+		t.Fatalf("flocks not separate: same-flock mean %.1f vs cross-flock %.1f", same, diff)
+	}
+}
+
 func TestBirdsStayInBounds(t *testing.T) {
 	w := New(7, 100, 70)
 	fw, fh := float64(w.Terrain.W), float64(w.Terrain.H)
