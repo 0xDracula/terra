@@ -21,6 +21,10 @@ func Terrain(w *sim.World, frame int) *Image {
 	relief := 0.28 * float64(hm.W)
 	t := float64(frame)
 
+	hour := w.Hour()
+	s := math.Sin(math.Pi * (hour - 6) / 12)
+	bright := 0.28 + 0.72*smoothstep(-0.08, 0.12, s)
+
 	for y := 0; y < hm.H; y++ {
 		for x := 0; x < hm.W; x++ {
 			base := groundColor(hm.At(x, y))
@@ -45,7 +49,7 @@ func Terrain(w *sim.World, frame int) *Image {
 			}
 
 			light := ambient + (1-ambient)*shade
-			img.Set(x, y, scale(base, light*1.1))
+			img.Set(x, y, scale(base, light*1.1*bright))
 		}
 	}
 	return img
@@ -53,6 +57,11 @@ func Terrain(w *sim.World, frame int) *Image {
 
 func mix1(a, b, t float64) float64 {
 	return a + (b-a)*t
+}
+
+func smoothstep(e0, e1, x float64) float64 {
+	t := math.Min(1, math.Max(0, (x-e0)/(e1-e0)))
+	return t * t * (3 - 2*t)
 }
 
 func isWater(w *sim.World, x, y int) bool {

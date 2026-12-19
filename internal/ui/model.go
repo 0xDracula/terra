@@ -84,8 +84,11 @@ func (m Model) View() tea.View {
 	}
 
 	terrain := render.HalfBlock(render.Terrain(m.world, m.frame))
+	hour := m.world.Hour()
+	hh := int(hour)
+	mm := int((hour - float64(hh)) * 60)
 	status := lipgloss.NewStyle().Faint(true).
-		Render(fmt.Sprintf("terra - seed %d - eroded %.1f - %.0f fps - space pause - t speed - q quit", m.seed, m.world.Eroded, m.fps))
+		Render(fmt.Sprintf("terra - seed %d - day %d %02d:%02d - eroded %.1f - %.0f fps - space pause - t speed - q quit", m.seed, m.world.Day(), hh, mm, m.world.Eroded, m.fps))
 	
 	v := tea.NewView(terrain + "\n" + status)
 	v.AltScreen = true
