@@ -111,6 +111,43 @@ func TestFireIsDeterministic(t *testing.T) {
 	}
 }
 
+func TestVegetationStableOver10kTicks(t *testing.T) {
+	w := New(1312, 140, 90)
+
+	land := 0
+	for i := range w.Veg {
+		if w.Terrain.Data[i] >= world.SeaLevel {
+			land++
+		}
+	}
+	cover := func() float64 {
+		veg := 0
+		for i, v := range w.Veg {
+			if w.Terrain.Data[i] >= world.SeaLevel && v > 0.5 {
+				veg++
+			}
+		}
+		return float64(veg) / float64(land)
+	}
+
+	lo, hi := 1.0, 0.0
+	for tick := 1; tick <= 10000; tick++ {
+		w.Step()
+		if tick%250 == 0 && tick >= 1000 {
+			c := cover()
+			lo = min(lo, c)
+			hi = max(hi, c)
+		}
+	}
+
+	if lo < 0.30 {
+		t.Fatalf("vegetation collapsed to %.0f%% coverage over 10k ticks", lo*100)
+	}
+	if hi > 0.95 {
+		t.Fatalf("vegetation overgrew to %.0f%% coverage over 10k ticks", hi*100)
+	}
+}
+
 func TestWildfireScarsThenHeals(t *testing.T) {
 	w := New(7, 120, 80)
 
