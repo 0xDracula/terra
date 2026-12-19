@@ -23,6 +23,7 @@ type World struct {
 	Veg      []float64
 	Fire     []float64
 	Scorch   []float64
+	Birds    []Bird
 	Eroded   float64
 	Seed     uint64
 
@@ -70,6 +71,7 @@ func New(seed uint64, w, h int) *World {
 	for range vegWarmUp {
 		wd.growVeg()
 	}
+	wd.spawnBirds()
 
 	return wd
 }
@@ -86,6 +88,7 @@ func (w *World) Step() {
 	}
 	w.growVeg()
 	w.updateFire()
+	w.moveBirds()
 }
 
 func (w *World) rain(underClouds bool) {
