@@ -9,13 +9,19 @@ import (
 const shadowSteps = 50
 
 func shadows(hm *world.Heightmap, sun [3]float64, relief float64) []float64 {
-	lit := make([]float64, len(hm.Data))
+	raw := make([]float64, len(hm.Data))
+	out := make([]float64, len(hm.Data))
+	shadowsInto(hm, sun, relief, raw, out)
+	return out
+}
+
+func shadowsInto(hm *world.Heightmap, sun [3]float64, relief float64, raw, out []float64) {
 	hxy := math.Hypot(sun[0], sun[1])
 	if hxy < 1e-6 {
-		for i := range lit {
-			lit[i] = 1
+		for i := range out {
+			out[i] = 1
 		}
-		return lit
+		return
 	}
 
 	sx, sy := sun[0]/hxy, sun[1]/hxy
@@ -40,14 +46,13 @@ func shadows(hm *world.Heightmap, sun [3]float64, relief float64) []float64 {
 					break
 				}
 			}
-			lit[y*hm.W+x] = lv
+			raw[y*hm.W+x] = lv
 		}
 	}
-	return boxBlur(hm.W, hm.H, lit)
+	boxBlur(hm.W, hm.H, raw, out)
 }
 
-func boxBlur(w, h int, src []float64) []float64 {
-	out := make([]float64, len(src))
+func boxBlur(w, h int, src, out []float64) {
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
 			sum, n := 0.0, 0.0
@@ -64,5 +69,4 @@ func boxBlur(w, h int, src []float64) []float64 {
 			out[y*w+x] = sum / n
 		}
 	}
-	return out
 }

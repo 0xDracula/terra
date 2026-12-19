@@ -25,8 +25,11 @@ func (w *World) computeMoisture() {
 			m[i] = min(1, w.Flux[i]/moistBand)
 		}
 	}
+	if w.moistBuf == nil {
+		w.moistBuf = make([]float64, n)
+	}
 	for pass := 0; pass < 3; pass++ {
-		blur3(hm.W, hm.H, m)
+		blur3(hm.W, hm.H, m, w.moistBuf)
 	}
 }
 
@@ -42,8 +45,7 @@ func (w *World) growVeg() {
 	}
 }
 
-func blur3(w, h int, a []float64) {
-	tmp := make([]float64, len(a))
+func blur3(w, h int, a, tmp []float64) {
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
 			sum, n := 0.0, 0.0

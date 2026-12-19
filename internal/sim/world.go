@@ -24,8 +24,23 @@ type World struct {
 	Eroded   float64
 	Seed     uint64
 
-	rng   *rand.Rand
-	ticks int
+	moistBuf  []float64
+	lakeLevel []float64
+	lakeSeen  []bool
+	lakeHeap  minHeap
+	rng       *rand.Rand
+	ticks     int
+}
+
+func (w *World) refillLakes() {
+	hm := w.Terrain
+	n := len(hm.Data)
+	if w.Lakes == nil || len(w.Lakes) != n {
+		w.Lakes = make([]float64, n)
+		w.lakeLevel = make([]float64, n)
+		w.lakeSeen = make([]bool, n)
+	}
+	fillLakesInto(hm, w.Lakes, w.lakeLevel, w.lakeSeen, &w.lakeHeap)
 }
 
 func New(seed uint64, w, h int) *World {
@@ -40,7 +55,7 @@ func New(seed uint64, w, h int) *World {
 		wd.rain(false)
 	}
 	wd.Eroded = 0
-	wd.Lakes = FillLakes(wd.Terrain)
+	wd.refillLakes()
 	wd.computeMoisture()
 
 	wd.Veg = make([]float64, w*h)
@@ -56,7 +71,7 @@ func (w *World) Step() {
 
 	w.ticks++
 	if w.ticks%lakeEvery == 0 {
-		w.Lakes = FillLakes(w.Terrain)
+		w.refillLakes()
 	}
 	if w.ticks%moistEvery == 0 {
 		w.computeMoisture()

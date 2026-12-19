@@ -21,9 +21,11 @@ const (
 )
 
 type Renderer struct {
-	shadow   []float64
-	shadowAt int
-	w, h     int
+	shadow    []float64
+	shadowRaw []float64
+	cloud     []float64
+	shadowAt  int
+	w, h      int
 }
 
 func NewRenderer() *Renderer {
@@ -38,12 +40,18 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 	sk := skyFor(w.Hour())
 
 	if r.shadow == nil || r.w != hm.W || r.h != hm.H || frame-r.shadowAt >= shadowEvery {
-		r.shadow = shadows(hm, sk.Dir, relief)
+		n := hm.W * hm.H
+		if cap(r.shadow) < n {
+			r.shadow = make([]float64, n)
+			r.shadowRaw = make([]float64, n)
+		}
+		r.shadow = r.shadow[:n]
+		shadowsInto(hm, sk.Dir, relief, r.shadowRaw[:n], r.shadow)
 		r.shadowAt = frame
 		r.w, r.h = hm.W, hm.H
 	}
 	lit := r.shadow
-	cloud := cloudField(w)
+	cloud := r.cloudField(w)
 	cloudLit := sk.lit(color.RGBA{R: 255, G: 255, B: 255, A: 255}, sk.Dir[2])
 	rainLit := sk.lit(color.RGBA{R: 140, G: 148, B: 160, A: 255}, sk.Dir[2])
 	streakLit := sk.lit(color.RGBA{R: 175, G: 224, B: 255, A: 255}, sk.Dir[2])
@@ -115,9 +123,13 @@ func snowlineFor(dayF float64) float64 {
 	return snowHi - (snowHi-snowLo)*(1-dayF)
 }
 
-func cloudField(w *sim.World) []float64 {
+func (r *Renderer) cloudField(w *sim.World) []float64 {
 	hm := w.Terrain
-	f := make([]float64, hm.W*hm.H)
+	n := hm.W * hm.H
+	if cap(r.cloud) < n {
+		r.cloud = make([]float64, n)
+	}
+	f := r.cloud[:n]
 	for y := 0; y < hm.H; y++ {
 		for x := 0; x < hm.W; x++ {
 			f[y*hm.W+x] = w.Cloud(x, y)
