@@ -60,4 +60,6 @@ var (
 	Dry    = hex(0xc2b56e)
 	Forest = hex(0x2b5026)
 	Snow   = hex(0xf0f4fa)
+	Char   = hex(0x241c17)
+	Ember  = hex(0xff6a1e)
 )

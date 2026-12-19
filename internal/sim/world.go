@@ -21,13 +21,18 @@ type World struct {
 	Lakes    []float64
 	Moisture []float64
 	Veg      []float64
+	Fire     []float64
+	Scorch   []float64
 	Eroded   float64
 	Seed     uint64
 
+	fireBuf   []float64
 	moistBuf  []float64
 	lakeLevel []float64
 	lakeSeen  []bool
 	lakeHeap  minHeap
+	burning   int
+	scorched  int
 	rng       *rand.Rand
 	ticks     int
 }
@@ -59,6 +64,9 @@ func New(seed uint64, w, h int) *World {
 	wd.computeMoisture()
 
 	wd.Veg = make([]float64, w*h)
+	wd.Fire = make([]float64, w*h)
+	wd.Scorch = make([]float64, w*h)
+	wd.fireBuf = make([]float64, w*h)
 	for range vegWarmUp {
 		wd.growVeg()
 	}
@@ -77,6 +85,7 @@ func (w *World) Step() {
 		w.computeMoisture()
 	}
 	w.growVeg()
+	w.updateFire()
 }
 
 func (w *World) rain(underClouds bool) {

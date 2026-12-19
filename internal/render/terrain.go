@@ -80,6 +80,10 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 				base = mix(base, Snow, smoothstep(snowline-0.05, snowline+0.03, h))
 			}
 
+			if s := w.Scorch[y*hm.W+x]; s > 0 {
+				base = mix(base, Char, s*0.8)
+			}
+
 			if r := w.River(x, y); r > 0 {
 				base = mix(base, River, r)
 				shade = mix1(shade, sk.Dir[2], r)
@@ -109,6 +113,10 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 				if dense > 0.1 && rainNoise.Value(float64(x)*0.8, float64(y)*0.3-t*0.5) > 0.7 {
 					col = mix(col, streakLit, 0.5*dense)
 				}
+			}
+			if f := w.Fire[y*hm.W+x]; f > 0 {
+				flick := 0.82 + 0.18*ripples.Value(float64(x)*0.7+t*0.2, float64(y)*0.7+t*0.1)
+				col = addc(col, scale(Ember, smoothstep(0, 0.5, f)*flick))
 			}
 			if showAurora {
 				col = aurora(col, x, y, hm.H, t, sk, cloud[y*hm.W+x])
@@ -190,6 +198,15 @@ func surface(hm *world.Heightmap, x, y int) float64 {
 func normalize(x, y, z float64) [3]float64 {
 	l := math.Sqrt(x*x + y*y + z*z)
 	return [3]float64{x / l, y / l, z / l}
+}
+
+func addc(a, b color.RGBA) color.RGBA {
+	return color.RGBA{
+		R: clamp8(float64(a.R) + float64(b.R)),
+		G: clamp8(float64(a.G) + float64(b.G)),
+		B: clamp8(float64(a.B) + float64(b.B)),
+		A: 255,
+	}
 }
 
 func scale(c color.RGBA, k float64) color.RGBA {

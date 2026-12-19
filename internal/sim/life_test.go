@@ -80,3 +80,73 @@ func TestVegIsDeterministic(t *testing.T) {
 		}
 	}
 }
+
+func TestFireAndScorchStayInRange(t *testing.T) {
+	w := New(7, 120, 80)
+	for range 6000 {
+		w.Step()
+		for i := range w.Fire {
+			if w.Fire[i] < 0 || w.Fire[i] > 1 {
+				t.Fatalf("fire %.3f at cell %d is out of range", w.Fire[i], i)
+			}
+			if w.Scorch[i] < 0 || w.Scorch[i] > 1 {
+				t.Fatalf("scorch %.3f at cell %d is out of range", w.Scorch[i], i)
+			}
+		}
+	}
+}
+
+func TestFireIsDeterministic(t *testing.T) {
+	a := New(7, 110, 70)
+	b := New(7, 110, 70)
+	for range 6000 {
+		a.Step()
+		b.Step()
+	}
+	for i := range a.Fire {
+		if a.Fire[i] != b.Fire[i] || a.Scorch[i] != b.Scorch[i] {
+			t.Fatalf("fire diverged at cell %d: fire %v/%v scorch %v/%v",
+				i, a.Fire[i], b.Fire[i], a.Scorch[i], b.Scorch[i])
+		}
+	}
+}
+
+func TestWildfireScarsThenHeals(t *testing.T) {
+	w := New(7, 120, 80)
+
+	burned := -1
+	for tick := 0; tick < 20000 && burned < 0; tick++ {
+		w.Step()
+		for i, f := range w.Fire {
+			if f > 0 {
+				burned = i
+				break
+			}
+		}
+	}
+	if burned < 0 {
+		t.Fatal("no wildfire started within 20000 ticks")
+	}
+
+	for w.Fire[burned] > 0 {
+		w.Step()
+	}
+	if w.Scorch[burned] == 0 {
+		t.Fatalf("burnt cell %d left no scorch", burned)
+	}
+	if w.Veg[burned] > 0.1 {
+		t.Fatalf("burnt cell %d kept vegetation %.2f", burned, w.Veg[burned])
+	}
+
+	healed := false
+	for tick := 0; tick < 2000; tick++ {
+		w.Step()
+		if w.Scorch[burned] == 0 {
+			healed = true
+			break
+		}
+	}
+	if !healed {
+		t.Fatal("burn scar never healed")
+	}
+}
