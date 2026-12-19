@@ -125,21 +125,29 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 		}
 	}
 
-	for i := range w.Birds {
-		b := w.Birds[i]
-		bx, by := int(b.X), int(b.Y)
-		for _, p := range birdShape {
-			px, py := bx+p[0], by+p[1]
-			if px < 0 || py < 0 || px >= hm.W || py >= hm.H {
-				continue
+	if bf := 0.9 * sk.DayF; bf > 0.02 {
+		for i := range w.Birds {
+			b := w.Birds[i]
+			fx, fy := 1.0, 0.0
+			if s := math.Hypot(b.VX, b.VY); s > 1e-9 {
+				fx, fy = b.VX/s, b.VY/s
 			}
-			img.Set(px, py, mix(img.At(px, py), Bird, 0.8))
+			px, py := -fy, fx
+			bx, by := int(b.X), int(b.Y)
+			for _, c := range birdShape {
+				sx := bx + int(math.Round(c[0]*fx+c[1]*px))
+				sy := by + int(math.Round(c[0]*fy+c[1]*py))
+				if sx < 0 || sy < 0 || sx >= hm.W || sy >= hm.H {
+					continue
+				}
+				img.Set(sx, sy, mix(img.At(sx, sy), Bird, bf))
+			}
 		}
 	}
 	return img
 }
 
-var birdShape = [3][2]int{{0, 0}, {-1, -1}, {1, -1}}
+var birdShape = [6][2]float64{{0, 0}, {1.2, 0}, {-0.3, 0.8}, {-0.9, 1.6}, {-0.3, -0.8}, {-0.9, -1.6}}
 
 func snowlineFor(dayF float64) float64 {
 	return snowHi - (snowHi-snowLo)*(1-dayF)
@@ -206,7 +214,7 @@ func diffuse(hm *world.Heightmap, x, y int, relief float64, sun [3]float64) floa
 func surface(hm *world.Heightmap, x, y int) float64 {
 	x = min(max(x, 0), hm.W-1)
 	y = min(max(y, 0), hm.H-1)
-	return math.Max(hm.At(x,y), world.SeaLevel)
+	return math.Max(hm.At(x, y), world.SeaLevel)
 }
 
 func normalize(x, y, z float64) [3]float64 {
