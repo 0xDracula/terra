@@ -8,14 +8,14 @@ import (
 	"charm.land/lipgloss/v2"
 	
 	"github.com/0xDracula/terra/internal/render"
-	"github.com/0xDracula/terra/internal/world"
+	"github.com/0xDracula/terra/internal/sim"
 )
 
 type Model struct {
 	width, height int
 
 	seed uint64
-	terrain *world.Heightmap
+	world *sim.World
 
 	frame int
 	fps float64
@@ -24,7 +24,7 @@ type Model struct {
 }
 
 func New(seed uint64) Model {
-	return Model{}
+	return Model{seed: seed}
 }
 
 func (m Model) Init() tea.Cmd {
@@ -35,7 +35,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
-		m.terrain = world.Generate(m.seed, m.width, max((m.height-1)*2, 2))
+		m.world = sim.New(m.seed, m.width, max((m.height-1)*2, 2))
 
 	case tea.KeyPressMsg:
 		switch msg.String() {
@@ -44,6 +44,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 	case tickMsg:
+		if m.world != nil {
+			m.world.Step()
+		}
 		m.frame++
 		m.measureFPS(time.Time(msg))
 		return m, tick()
@@ -66,13 +69,13 @@ func (m *Model) measureFPS(now time.Time) {
 }
 
 func (m Model) View() tea.View {
-	if m.terrain == nil {
+	if m.world == nil {
 		return tea.NewView("")
 	}
 
-	terrain := render.HalfBlock(render.Terrain(m.terrain))
+	terrain := render.HalfBlock(render.Terrain(m.world.Terrain))
 	status := lipgloss.NewStyle().Faint(true).
-		Render(fmt.Sprintf("terra - seed %d - %.0f fps - q to quit", m.seed, m.fps))
+		Render(fmt.Sprintf("terra - seed %d - eroded %.1f - %.0f fps - q to quit", m.seed, m.world.Eroded, m.fps))
 	
 	v := tea.NewView(terrain + "\n" + status)
 	v.AltScreen = true

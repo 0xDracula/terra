@@ -1,0 +1,31 @@
+package sim
+
+import (
+	"math/rand/v2"
+
+	"github.com/0xDracula/terra/internal/world"
+)
+
+type World struct {
+	Terrain *world.Heightmap
+	Eroded float64
+
+	rng *rand.Rand
+}
+
+func New(seed uint64, w, h int) *World {
+	return &World{
+		Terrain: world.Generate(seed, w, h),
+		rng: rand.New(rand.NewPCG(seed, 0x7e77a)),
+	}
+}
+
+func (w *World) Step() {
+	drops := max(1, w.Terrain.W*w.Terrain.H/250)
+
+	for range drops {
+		x := w.rng.IntN(w.Terrain.W)
+		y := w.rng.IntN(w.Terrain.H)
+		w.Eroded += Drop(w.Terrain, x, y)
+	}
+}
