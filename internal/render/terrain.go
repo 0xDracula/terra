@@ -35,6 +35,7 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 		r.w, r.h = hm.W, hm.H
 	}
 	lit := r.shadow
+	cloudLit := sk.lit(color.RGBA{R: 255, G: 255, B: 255, A: 255}, sk.Dir[2])
 
 	for y := 0; y < hm.H; y++ {
 		for x := 0; x < hm.W; x++ {
@@ -59,7 +60,11 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 				base = scale(base, 1+(wave-0.5)*0.12)
 			}
 
-			img.Set(x, y, sk.lit(base, shade*lit[y*hm.W+x]))
+			col := sk.lit(base, shade*lit[y*hm.W+x])
+			if cl := w.Cloud(x, y); cl > 0 {
+				col = mix(col, cloudLit, 0.72*cl)
+			}
+			img.Set(x, y, col)
 		}
 	}
 	return img
