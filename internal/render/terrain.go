@@ -10,13 +10,31 @@ import (
 
 var ripples = world.NewNoise(7)
 
-func Terrain(w *sim.World, frame int) *Image {
+const shadowEvery = 8
+
+type Renderer struct {
+	shadow   []float64
+	shadowAt int
+	w, h     int
+}
+
+func NewRenderer() *Renderer {
+	return &Renderer{}
+}
+
+func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 	hm := w.Terrain
 	img := NewImage(hm.W, hm.H)
 	relief := 0.28 * float64(hm.W)
 	t := float64(frame)
 	sk := skyFor(w.Hour())
-	lit := shadows(hm, sk.Dir, relief)
+
+	if r.shadow == nil || r.w != hm.W || r.h != hm.H || frame-r.shadowAt >= shadowEvery {
+		r.shadow = shadows(hm, sk.Dir, relief)
+		r.shadowAt = frame
+		r.w, r.h = hm.W, hm.H
+	}
+	lit := r.shadow
 
 	for y := 0; y < hm.H; y++ {
 		for x := 0; x < hm.W; x++ {

@@ -18,6 +18,7 @@ type Model struct {
 
 	seed uint64
 	world *sim.World
+	renderer *render.Renderer
 	paused bool
 	speed int
 
@@ -28,7 +29,7 @@ type Model struct {
 }
 
 func New(seed uint64) Model {
-	return Model{seed: seed}
+	return Model{seed: seed, renderer: render.NewRenderer()}
 }
 
 func (m Model) Init() tea.Cmd {
@@ -83,7 +84,7 @@ func (m Model) View() tea.View {
 		return tea.NewView("")
 	}
 
-	terrain := render.HalfBlock(render.Terrain(m.world, m.frame))
+	terrain := render.HalfBlock(m.renderer.Terrain(m.world, m.frame))
 	hour := m.world.Hour()
 	hh := int(hour)
 	mm := int((hour - float64(hh)) * 60)

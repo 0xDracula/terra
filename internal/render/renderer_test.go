@@ -1,0 +1,38 @@
+package render
+
+import (
+	"testing"
+
+	"github.com/0xDracula/terra/internal/sim"
+)
+
+func TestShadowsAreCachedBetweenFrames(t *testing.T) {
+	wd := sim.New(1, 40, 24)
+	r := NewRenderer()
+
+	r.Terrain(wd, 0)
+	first := r.shadow
+
+	r.Terrain(wd, 1)
+	if &r.shadow[0] != &first[0] {
+		t.Fatal("shadows were recomputed one frame later, should be cached")
+	}
+
+	r.Terrain(wd, shadowEvery)
+	if &r.shadow[0] == &first[0] {
+		t.Fatal("shadows were not recomputed after the sun moved")
+	}
+}
+
+func TestResizeInvalidatesShadowCache(t *testing.T) {
+	small := sim.New(1, 40, 24)
+	big := sim.New(1, 48, 24)
+	r := NewRenderer()
+
+	r.Terrain(small, 0)
+	first := r.shadow
+	r.Terrain(big, 1)
+	if &r.shadow[0] == &first[0] {
+		t.Fatal("shadow cache survived a size change")
+	}
+}
