@@ -53,3 +53,5 @@ var WaterRamp = Ramp{
 	{0.50, hex(0x23679a)},
 	{1.00, hex(0x0f3358)},
 }
+
+var River = hex(0x4fa6dc)

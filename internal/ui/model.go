@@ -83,7 +83,7 @@ func (m Model) View() tea.View {
 		return tea.NewView("")
 	}
 
-	terrain := render.HalfBlock(render.Terrain(m.world.Terrain))
+	terrain := render.HalfBlock(render.Terrain(m.world))
 	status := lipgloss.NewStyle().Faint(true).
 		Render(fmt.Sprintf("terra - seed %d - eroded %.1f - %.0f fps - space pause - t speed - q quit", m.seed, m.world.Eroded, m.fps))
 	

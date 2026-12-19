@@ -4,6 +4,7 @@ import (
 	"image/color"
 	"math"
 
+	"github.com/0xDracula/terra/internal/sim"
 	"github.com/0xDracula/terra/internal/world"
 )
 
@@ -11,18 +12,30 @@ var sun = normalize(-0.6, -0.6, 0.55)
 
 const ambient = 0.45
 
-func Terrain(hm *world.Heightmap) *Image {
+func Terrain(w *sim.World) *Image {
+	hm := w.Terrain
 	img := NewImage(hm.W, hm.H)
 	relief := 0.28 * float64(hm.W)
 
 	for y := 0; y < hm.H; y++ {
 		for x := 0; x < hm.W; x++ {
 			base := groundColor(hm.At(x, y))
-			light := ambient + (1-ambient)*diffuse(hm, x, y, relief)
+			shade := diffuse(hm, x, y, relief)
+
+			if r := w.River(x, y); r > 0 {
+				base = mix(base, River, r)
+				shade = mix1(shade, sun[2], r)
+			}
+
+			light := ambient + (1-ambient)*shade
 			img.Set(x, y, scale(base, light*1.1))
 		}
 	}
 	return img
+}
+
+func mix1(a, b, t float64) float64 {
+	return a + (b-a)*t
 }
 
 func groundColor(h float64) color.RGBA {
