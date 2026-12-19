@@ -32,6 +32,8 @@ type World struct {
 	lakeLevel []float64
 	lakeSeen  []bool
 	lakeHeap  minHeap
+	birdAX    []float64
+	birdAY    []float64
 	burning   int
 	scorched  int
 	rng       *rand.Rand
@@ -88,6 +90,7 @@ func (w *World) Step() {
 	}
 	w.growVeg()
 	w.updateFire()
+	w.flock()
 	w.moveBirds()
 }
 

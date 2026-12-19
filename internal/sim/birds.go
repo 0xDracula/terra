@@ -3,9 +3,20 @@ package sim
 import "math"
 
 const (
-	birdArea  = 1200
-	minBirds  = 12
-	birdSpeed = 0.07
+	birdArea      = 1200
+	minBirds      = 12
+	birdSpeed     = 0.07
+	birdsPerFlock = 9
+	birdSpawn     = 16.0
+
+	birdView  = 24.0
+	birdSep   = 8.0
+	birdMax   = 0.10
+	birdMin   = 0.05
+	birdForce = 0.004
+	wSep      = 1.5
+	wAli      = 1.0
+	wCoh      = 0.9
 )
 
 type Bird struct {
@@ -15,17 +26,123 @@ type Bird struct {
 
 func (w *World) spawnBirds() {
 	hm := w.Terrain
+	fw, fh := float64(hm.W), float64(hm.H)
 	n := max(minBirds, hm.W*hm.H/birdArea)
-	w.Birds = make([]Bird, n)
-	for i := range w.Birds {
+	flocks := max(2, n/birdsPerFlock)
+
+	type origin struct{ x, y, vx, vy float64 }
+	cs := make([]origin, flocks)
+	for f := range cs {
 		ang := w.rng.Float64() * 2 * math.Pi
-		w.Birds[i] = Bird{
-			X:  w.rng.Float64() * float64(hm.W),
-			Y:  w.rng.Float64() * float64(hm.H),
-			VX: math.Cos(ang) * birdSpeed,
-			VY: math.Sin(ang) * birdSpeed,
+		cs[f] = origin{
+			x:  w.rng.Float64() * fw,
+			y:  w.rng.Float64() * fh,
+			vx: math.Cos(ang) * birdSpeed,
+			vy: math.Sin(ang) * birdSpeed,
 		}
 	}
+
+	w.Birds = make([]Bird, n)
+	for i := range w.Birds {
+		c := cs[i*flocks/n]
+		w.Birds[i] = Bird{
+			X:  math.Mod(c.x+(w.rng.Float64()-0.5)*birdSpawn+fw, fw),
+			Y:  math.Mod(c.y+(w.rng.Float64()-0.5)*birdSpawn+fh, fh),
+			VX: c.vx,
+			VY: c.vy,
+		}
+	}
+}
+
+func (w *World) flock() {
+	n := len(w.Birds)
+	if cap(w.birdAX) < n {
+		w.birdAX = make([]float64, n)
+		w.birdAY = make([]float64, n)
+	}
+	ax, ay := w.birdAX[:n], w.birdAY[:n]
+	fw, fh := float64(w.Terrain.W), float64(w.Terrain.H)
+
+	for i := range w.Birds {
+		b := w.Birds[i]
+		var cohX, cohY, aliX, aliY, sepX, sepY float64
+		var cnt, scnt int
+		for j := range w.Birds {
+			if i == j {
+				continue
+			}
+			o := w.Birds[j]
+			dx := wrapDelta(b.X-o.X, fw)
+			dy := wrapDelta(b.Y-o.Y, fh)
+			d2 := dx*dx + dy*dy
+			if d2 == 0 || d2 > birdView*birdView {
+				continue
+			}
+			cohX -= dx
+			cohY -= dy
+			aliX += o.VX
+			aliY += o.VY
+			cnt++
+			if d2 < birdSep*birdSep {
+				d := math.Sqrt(d2)
+				sepX += dx / d
+				sepY += dy / d
+				scnt++
+			}
+		}
+
+		var fx, fy float64
+		if cnt > 0 {
+			sx, sy := steer(cohX, cohY, b.VX, b.VY)
+			fx += wCoh * sx
+			fy += wCoh * sy
+			sx, sy = steer(aliX, aliY, b.VX, b.VY)
+			fx += wAli * sx
+			fy += wAli * sy
+		}
+		if scnt > 0 {
+			sx, sy := steer(sepX, sepY, b.VX, b.VY)
+			fx += wSep * sx
+			fy += wSep * sy
+		}
+		ax[i], ay[i] = fx, fy
+	}
+
+	for i := range w.Birds {
+		b := &w.Birds[i]
+		b.VX += ax[i]
+		b.VY += ay[i]
+		s := math.Hypot(b.VX, b.VY)
+		switch {
+		case s > birdMax:
+			b.VX, b.VY = b.VX/s*birdMax, b.VY/s*birdMax
+		case s > 0 && s < birdMin:
+			b.VX, b.VY = b.VX/s*birdMin, b.VY/s*birdMin
+		}
+	}
+}
+
+func steer(dx, dy, vx, vy float64) (float64, float64) {
+	l := math.Hypot(dx, dy)
+	if l == 0 {
+		return 0, 0
+	}
+	sx := dx/l*birdMax - vx
+	sy := dy/l*birdMax - vy
+	if sl := math.Hypot(sx, sy); sl > birdForce {
+		sx, sy = sx/sl*birdForce, sy/sl*birdForce
+	}
+	return sx, sy
+}
+
+func wrapDelta(d, size float64) float64 {
+	if d > size/2 {
+		return d - size
+	}
+	if d < -size/2 {
+		return d + size
+	}
+	return d
 }
 
 func (w *World) moveBirds() {
