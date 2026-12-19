@@ -11,11 +11,15 @@ import (
 	"github.com/0xDracula/terra/internal/sim"
 )
 
+var speeds = []int{1, 8, 64}
+
 type Model struct {
 	width, height int
 
 	seed uint64
 	world *sim.World
+	paused bool
+	speed int
 
 	frame int
 	fps float64
@@ -41,11 +45,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 		case "q", "ctrl+c":
 			return m, tea.Quit
+		case "space":
+			m.paused = !m.paused
+		case "t":
+			m.speed = (m.speed + 1) % len(speeds)
 		}
 
 	case tickMsg:
-		if m.world != nil {
-			m.world.Step()
+		if m.world != nil && !m.paused {
+			for range speeds[m.speed] {
+				m.world.Step()
+			}
 		}
 		m.frame++
 		m.measureFPS(time.Time(msg))
@@ -75,7 +85,7 @@ func (m Model) View() tea.View {
 
 	terrain := render.HalfBlock(render.Terrain(m.world.Terrain))
 	status := lipgloss.NewStyle().Faint(true).
-		Render(fmt.Sprintf("terra - seed %d - eroded %.1f - %.0f fps - q to quit", m.seed, m.world.Eroded, m.fps))
+		Render(fmt.Sprintf("terra - seed %d - eroded %.1f - %.0f fps - space pause - t speed - q quit", m.seed, m.world.Eroded, m.fps))
 	
 	v := tea.NewView(terrain + "\n" + status)
 	v.AltScreen = true
