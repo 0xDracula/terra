@@ -10,6 +10,8 @@ const (
 	fluxFade    = 0.985
 	warmUpTicks = 6000
 	lakeEvery   = 30
+	cloudRain   = 0.3
+	rainLeak    = 0.25
 )
 
 type World struct {
@@ -30,7 +32,7 @@ func New(seed uint64, w, h int) *World {
 	}
 
 	for range warmUpTicks {
-		wd.rain()
+		wd.rain(false)
 	}
 	wd.Eroded = 0
 	wd.Lakes = FillLakes(wd.Terrain)
@@ -39,7 +41,7 @@ func New(seed uint64, w, h int) *World {
 }
 
 func (w *World) Step() {
-	w.rain()
+	w.rain(true)
 
 	w.ticks++
 	if w.ticks%lakeEvery == 0 {
@@ -47,7 +49,7 @@ func (w *World) Step() {
 	}
 }
 
-func (w *World) rain() {
+func (w *World) rain(underClouds bool) {
 	for i := range w.Flux {
 		w.Flux[i] *= fluxFade
 	}
@@ -56,6 +58,9 @@ func (w *World) rain() {
 	for range drops {
 		x := w.rng.IntN(w.Terrain.W)
 		y := w.rng.IntN(w.Terrain.H)
+		if underClouds && w.Cloud(x, y) <= cloudRain && w.rng.Float64() > rainLeak {
+			continue
+		}
 		w.Eroded += Drop(w.Terrain, w.Flux, x, y)
 	}
 }

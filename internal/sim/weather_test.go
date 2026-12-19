@@ -14,6 +14,21 @@ func TestCloudCoverInRange(t *testing.T) {
 	}
 }
 
+func TestCloudsGateTheRain(t *testing.T) {
+	gated := New(7, 120, 80)
+	open := New(7, 120, 80)
+	gated.Eroded, open.Eroded = 0, 0
+
+	for range 400 {
+		gated.Step()
+		open.rain(false)
+	}
+
+	if gated.Eroded >= open.Eroded {
+		t.Fatalf("cloud-gated erosion %.3f is not below raining everywhere %.3f", gated.Eroded, open.Eroded)
+	}
+}
+
 func TestCloudsDriftOverTime(t *testing.T) {
 	w := New(5, 60, 40)
 	sum := func() float64 {
