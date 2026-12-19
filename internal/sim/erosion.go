@@ -12,6 +12,7 @@ const (
 	pickUp = 0.001
 	maxDig = 0.007
 	settle = 0.3
+	pitKeep = 0.1
 )
 
 var neighbours = [8][2]int{
@@ -51,7 +52,7 @@ func Drop(hm *world.Heightmap, flux []float64, x, y int) float64 {
 		x, y = nx, ny
 	}
 
-	hm.Set(x, y, hm.At(x, y)+sediment)
+	hm.Set(x, y, hm.At(x, y)+sediment*pitKeep)
 	return eroded
 }
 
