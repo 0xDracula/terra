@@ -19,6 +19,7 @@ type World struct {
 	Flux    []float64
 	Lakes   []float64
 	Eroded  float64
+	Seed    uint64
 
 	rng   *rand.Rand
 	ticks int
@@ -28,6 +29,7 @@ func New(seed uint64, w, h int) *World {
 	wd := &World{
 		Terrain: world.Generate(seed, w, h),
 		Flux:    make([]float64, w*h),
+		Seed:    seed,
 		rng:     rand.New(rand.NewPCG(seed, 0x7e77a)),
 	}
 

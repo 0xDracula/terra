@@ -43,6 +43,7 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 	rainLit := sk.lit(color.RGBA{R: 140, G: 148, B: 160, A: 255}, sk.Dir[2])
 	streakLit := sk.lit(color.RGBA{R: 175, G: 224, B: 255, A: 255}, sk.Dir[2])
 	offX, offY := int(sk.Dir[0]*6+0.5), int(sk.Dir[1]*6+0.5)
+	showAurora := sk.Night && auroraNight(w.Seed, w.Day())
 
 	for y := 0; y < hm.H; y++ {
 		for x := 0; x < hm.W; x++ {
@@ -78,6 +79,9 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 				if dense > 0.1 && rainNoise.Value(float64(x)*0.8, float64(y)*0.3-t*0.5) > 0.7 {
 					col = mix(col, streakLit, 0.5*dense)
 				}
+			}
+			if showAurora {
+				col = aurora(col, x, y, hm.H, t, sk, cloud[y*hm.W+x])
 			}
 			img.Set(x, y, col)
 		}
