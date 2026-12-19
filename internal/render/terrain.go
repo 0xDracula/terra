@@ -27,6 +27,11 @@ func Terrain(w *sim.World) *Image {
 				shade = mix1(shade, sun[2], r)
 			}
 
+			if d := w.Lakes[y*hm.W+x]; d > 0 {
+				base = WaterRamp.At(d / 0.12)
+				shade = sun[2]
+			}
+
 			light := ambient + (1-ambient)*shade
 			img.Set(x, y, scale(base, light*1.1))
 		}
