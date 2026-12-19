@@ -1,6 +1,17 @@
 package sim
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
+
+func meanBirdSpeed(w *World) float64 {
+	var sum float64
+	for _, b := range w.Birds {
+		sum += math.Hypot(b.VX, b.VY)
+	}
+	return sum / float64(len(w.Birds))
+}
 
 func TestBirdsSpawn(t *testing.T) {
 	w := New(1, 80, 60)
@@ -20,6 +31,21 @@ func TestBirdsAreDeterministic(t *testing.T) {
 		if a.Birds[i] != b.Birds[i] {
 			t.Fatalf("bird %d diverged: %+v vs %+v", i, a.Birds[i], b.Birds[i])
 		}
+	}
+}
+
+func TestBirdsRoostAtNight(t *testing.T) {
+	day := New(3, 64, 48)
+	for range 7200 {
+		day.Step()
+	}
+	night := New(3, 64, 48)
+	for range 21600 {
+		night.Step()
+	}
+	ds, ns := meanBirdSpeed(day), meanBirdSpeed(night)
+	if ns > ds*0.4 {
+		t.Fatalf("birds not roosting: night speed %.4f vs day %.4f (hour %.1f vs %.1f)", ns, ds, night.Hour(), day.Hour())
 	}
 }
 

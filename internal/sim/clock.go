@@ -18,3 +18,8 @@ func (w *World) Day() int {
 func (w *World) Hour() float64 {
 	return math.Mod(w.minutes(), 1440) / 60
 }
+
+func (w *World) daylight() float64 {
+	s := math.Sin(math.Pi * (w.Hour() - 6) / 12)
+	return smoothstep(-0.08, 0.12, s)
+}

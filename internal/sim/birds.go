@@ -9,14 +9,15 @@ const (
 	birdsPerFlock = 9
 	birdSpawn     = 16.0
 
-	birdView  = 24.0
-	birdSep   = 8.0
-	birdMax   = 0.10
-	birdMin   = 0.05
-	birdForce = 0.004
-	wSep      = 1.5
-	wAli      = 1.0
-	wCoh      = 0.9
+	birdView   = 24.0
+	birdSep    = 8.0
+	birdMax    = 0.10
+	birdMin    = 0.05
+	birdForce  = 0.004
+	wSep       = 1.5
+	wAli       = 1.0
+	wCoh       = 0.9
+	roostFloor = 0.05
 )
 
 type Bird struct {
@@ -62,6 +63,8 @@ func (w *World) flock() {
 	}
 	ax, ay := w.birdAX[:n], w.birdAY[:n]
 	fw, fh := float64(w.Terrain.W), float64(w.Terrain.H)
+	rest := roostFloor + (1-roostFloor)*w.daylight()
+	hi, lo := birdMax*rest, birdMin*rest
 
 	for i := range w.Birds {
 		b := w.Birds[i]
@@ -114,10 +117,10 @@ func (w *World) flock() {
 		b.VY += ay[i]
 		s := math.Hypot(b.VX, b.VY)
 		switch {
-		case s > birdMax:
-			b.VX, b.VY = b.VX/s*birdMax, b.VY/s*birdMax
-		case s > 0 && s < birdMin:
-			b.VX, b.VY = b.VX/s*birdMin, b.VY/s*birdMin
+		case s > hi:
+			b.VX, b.VY = b.VX/s*hi, b.VY/s*hi
+		case s > 0 && s < lo:
+			b.VX, b.VY = b.VX/s*lo, b.VY/s*lo
 		}
 	}
 }
