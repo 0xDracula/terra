@@ -11,7 +11,7 @@ func TestDropLowersTheHilltop(t *testing.T) {
 	x, y := heighest(hm)
 	before := hm.At(x, y)
 
-	Drop(hm, x, y)
+	Drop(hm, make([]float64, len(hm.Data)), x, y)
 
 	if hm.At(x, y) >= before {
 		t.Fatalf("hilltop went from %v to %v, should be lower", before, hm.At(x, y))
@@ -20,11 +20,12 @@ func TestDropLowersTheHilltop(t *testing.T) {
 
 func TestDropNeverCreatesMaterial(t *testing.T) {
 	hm := world.Generate(3, 60, 40)
+	flux := make([]float64, len(hm.Data))
 	before := total(hm)
 
 	for y := 0; y < hm.H; y +=3 {
 		for x := 0; x < hm.W; x+= 3 {
-			Drop(hm, x, y)
+			Drop(hm, flux, x, y)
 		}
 	}
 

@@ -6,8 +6,11 @@ import (
 	"github.com/0xDracula/terra/internal/world"
 )
 
+const fluxFade = 0.985
+
 type World struct {
 	Terrain *world.Heightmap
+	Flux []float64
 	Eroded float64
 
 	rng *rand.Rand
@@ -16,16 +19,21 @@ type World struct {
 func New(seed uint64, w, h int) *World {
 	return &World{
 		Terrain: world.Generate(seed, w, h),
+		Flux: make([]float64, w*h),
 		rng: rand.New(rand.NewPCG(seed, 0x7e77a)),
 	}
 }
 
 func (w *World) Step() {
+	for i := range w.Flux {
+		w.Flux[i] *= fluxFade
+	}
+
 	drops := max(1, w.Terrain.W*w.Terrain.H/250)
 
 	for range drops {
 		x := w.rng.IntN(w.Terrain.W)
 		y := w.rng.IntN(w.Terrain.H)
-		w.Eroded += Drop(w.Terrain, x, y)
+		w.Eroded += Drop(w.Terrain, w.Flux, x, y)
 	}
 }

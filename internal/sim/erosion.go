@@ -20,7 +20,7 @@ var neighbours = [8][2]int{
 	{-1, 1}, {0, 1}, {1, 1},
 }
 
-func Drop(hm *world.Heightmap, x, y int) float64 {
+func Drop(hm *world.Heightmap, flux []float64, x, y int) float64 {
 	sediment, eroded := 0.0, 0.0
 
 	for step := 0; step < maxSteps; step++ {
@@ -46,6 +46,8 @@ func Drop(hm *world.Heightmap, x, y int) float64 {
 			hm.Set(x, y, h+put)
 			sediment -= put
 		}
+
+		flux[y+hm.W+x]++
 
 		x, y = nx, ny
 	}
