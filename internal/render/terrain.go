@@ -8,36 +8,28 @@ import (
 	"github.com/0xDracula/terra/internal/world"
 )
 
-var (
-	sun     = normalize(-0.6, -0.6, 0.55)
-	ripples = world.NewNoise(7)
-)
-
-const ambient = 0.45
+var ripples = world.NewNoise(7)
 
 func Terrain(w *sim.World, frame int) *Image {
 	hm := w.Terrain
 	img := NewImage(hm.W, hm.H)
 	relief := 0.28 * float64(hm.W)
 	t := float64(frame)
-
-	hour := w.Hour()
-	s := math.Sin(math.Pi * (hour - 6) / 12)
-	bright := 0.28 + 0.72*smoothstep(-0.08, 0.12, s)
+	sk := skyFor(w.Hour())
 
 	for y := 0; y < hm.H; y++ {
 		for x := 0; x < hm.W; x++ {
 			base := groundColor(hm.At(x, y))
-			shade := diffuse(hm, x, y, relief)
+			shade := diffuse(hm, x, y, relief, sk.Dir)
 
 			if r := w.River(x, y); r > 0 {
 				base = mix(base, River, r)
-				shade = mix1(shade, sun[2], r)
+				shade = mix1(shade, sk.Dir[2], r)
 			}
 
 			if d := w.Lakes[y*hm.W+x]; d > 0 {
 				base = WaterRamp.At(d / 0.12)
-				shade = sun[2]
+				shade = sk.Dir[2]
 			}
 
 			if isWater(w, x, y) {
@@ -48,8 +40,7 @@ func Terrain(w *sim.World, frame int) *Image {
 				base = scale(base, 1+(wave-0.5)*0.12)
 			}
 
-			light := ambient + (1-ambient)*shade
-			img.Set(x, y, scale(base, light*1.1*bright))
+			img.Set(x, y, sk.lit(base, shade))
 		}
 	}
 	return img
@@ -90,7 +81,7 @@ func groundColor(h float64) color.RGBA {
 	return LandRamp.At(above)
 }
 
-func diffuse(hm *world.Heightmap, x, y int, relief float64) float64 {
+func diffuse(hm *world.Heightmap, x, y int, relief float64, sun [3]float64) float64 {
 	dx := surface(hm, x+1, y) - surface(hm, x-1, y)
 	dy := surface(hm, x, y+1) - surface(hm, x, y-1)
 	n := normalize(-dx*relief*0.5, -dy*relief*0.5, 1)
