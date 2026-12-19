@@ -11,6 +11,7 @@ import (
 var (
 	ripples   = world.NewNoise(7)
 	rainNoise = world.NewNoise(13)
+	canopy    = world.NewNoise(71)
 )
 
 const shadowEvery = 8
@@ -54,6 +55,12 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 			if h >= world.SeaLevel {
 				dry := (1 - smoothstep(0.08, 0.40, w.Moisture[y*hm.W+x])) * smoothstep(0.64, 0.42, h)
 				base = mix(base, Dry, dry*0.55)
+			}
+
+			if v := w.Veg[y*hm.W+x]; v > 0 {
+				fx, fy := float64(x), float64(y)
+				tex := 0.80 + 0.26*canopy.Value(fx*0.3, fy*0.3) + 0.12*canopy.Value(fx*0.9+40, fy*0.9+40)
+				base = mix(base, scale(Forest, tex), 0.9*smoothstep(0.25, 0.85, v))
 			}
 
 			if r := w.River(x, y); r > 0 {
