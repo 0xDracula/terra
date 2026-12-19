@@ -16,6 +16,7 @@ func Terrain(w *sim.World, frame int) *Image {
 	relief := 0.28 * float64(hm.W)
 	t := float64(frame)
 	sk := skyFor(w.Hour())
+	lit := shadows(hm, sk.Dir, relief)
 
 	for y := 0; y < hm.H; y++ {
 		for x := 0; x < hm.W; x++ {
@@ -40,7 +41,7 @@ func Terrain(w *sim.World, frame int) *Image {
 				base = scale(base, 1+(wave-0.5)*0.12)
 			}
 
-			img.Set(x, y, sk.lit(base, shade))
+			img.Set(x, y, sk.lit(base, shade*lit[y*hm.W+x]))
 		}
 	}
 	return img
