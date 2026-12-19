@@ -6,7 +6,10 @@ import (
 	"github.com/0xDracula/terra/internal/world"
 )
 
-const fluxFade = 0.985
+const (
+	fluxFade = 0.985
+	warmUpTicks = 6000
+)
 
 type World struct {
 	Terrain *world.Heightmap
@@ -17,11 +20,18 @@ type World struct {
 }
 
 func New(seed uint64, w, h int) *World {
-	return &World{
+	wd := &World{
 		Terrain: world.Generate(seed, w, h),
 		Flux: make([]float64, w*h),
 		rng: rand.New(rand.NewPCG(seed, 0x7e77a)),
 	}
+
+	for range warmUpTicks {
+		wd.Step()
+	}
+	wd.Eroded = 0
+
+	return wd
 }
 
 func (w *World) Step() {
