@@ -47,8 +47,14 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 
 	for y := 0; y < hm.H; y++ {
 		for x := 0; x < hm.W; x++ {
-			base := groundColor(hm.At(x, y))
+			h := hm.At(x, y)
+			base := groundColor(h)
 			shade := diffuse(hm, x, y, relief, sk.Dir)
+
+			if h >= world.SeaLevel {
+				dry := (1 - smoothstep(0.08, 0.40, w.Moisture[y*hm.W+x])) * smoothstep(0.64, 0.42, h)
+				base = mix(base, Dry, dry*0.55)
+			}
 
 			if r := w.River(x, y); r > 0 {
 				base = mix(base, River, r)

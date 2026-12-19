@@ -57,4 +57,5 @@ var WaterRamp = Ramp{
 var (
 	River = hex(0x4fa6dc)
 	Foam  = hex(0xebf5f5)
+	Dry   = hex(0xc2b56e)
 )
