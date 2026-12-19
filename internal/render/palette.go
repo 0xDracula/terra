@@ -59,4 +59,5 @@ var (
 	Foam   = hex(0xebf5f5)
 	Dry    = hex(0xc2b56e)
 	Forest = hex(0x2b5026)
+	Snow   = hex(0xf0f4fa)
 )

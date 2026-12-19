@@ -14,7 +14,11 @@ var (
 	canopy    = world.NewNoise(71)
 )
 
-const shadowEvery = 8
+const (
+	shadowEvery = 8
+	snowLo      = 0.72
+	snowHi      = 0.84
+)
 
 type Renderer struct {
 	shadow   []float64
@@ -45,6 +49,7 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 	streakLit := sk.lit(color.RGBA{R: 175, G: 224, B: 255, A: 255}, sk.Dir[2])
 	offX, offY := int(sk.Dir[0]*6+0.5), int(sk.Dir[1]*6+0.5)
 	showAurora := sk.Night && auroraNight(w.Seed, w.Day())
+	snowline := snowlineFor(sk.DayF)
 
 	for y := 0; y < hm.H; y++ {
 		for x := 0; x < hm.W; x++ {
@@ -61,6 +66,10 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 				fx, fy := float64(x), float64(y)
 				tex := 0.80 + 0.26*canopy.Value(fx*0.3, fy*0.3) + 0.12*canopy.Value(fx*0.9+40, fy*0.9+40)
 				base = mix(base, scale(Forest, tex), 0.9*smoothstep(0.25, 0.85, v))
+			}
+
+			if h > snowline-0.05 {
+				base = mix(base, Snow, smoothstep(snowline-0.05, snowline+0.03, h))
 			}
 
 			if r := w.River(x, y); r > 0 {
@@ -100,6 +109,10 @@ func (r *Renderer) Terrain(w *sim.World, frame int) *Image {
 		}
 	}
 	return img
+}
+
+func snowlineFor(dayF float64) float64 {
+	return snowHi - (snowHi-snowLo)*(1-dayF)
 }
 
 func cloudField(w *sim.World) []float64 {
