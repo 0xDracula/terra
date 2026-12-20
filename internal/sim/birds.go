@@ -17,6 +17,10 @@ const (
 	wSep       = 1.5
 	wAli       = 1.0
 	wCoh       = 0.9
+	wPeak      = 2.5
+	peakLook   = 7.0
+	peakLo     = 0.58
+	peakHi     = 0.78
 	roostFloor = 0.05
 )
 
@@ -113,6 +117,18 @@ func (w *World) flock() {
 			fx += wSep * sx
 			fy += wSep * sy
 		}
+		if s := math.Hypot(b.VX, b.VY); s > 1e-9 {
+			lx := int(b.X + b.VX/s*peakLook)
+			ly := int(b.Y + b.VY/s*peakLook)
+			if h := w.heightAt(lx, ly); h > peakLo {
+				gx := w.heightAt(lx+1, ly) - w.heightAt(lx-1, ly)
+				gy := w.heightAt(lx, ly+1) - w.heightAt(lx, ly-1)
+				sx, sy := steer(-gx, -gy, b.VX, b.VY)
+				str := smoothstep(peakLo, peakHi, h)
+				fx += wPeak * str * sx
+				fy += wPeak * str * sy
+			}
+		}
 		ax[i], ay[i] = fx, fy
 	}
 
@@ -141,6 +157,21 @@ func steer(dx, dy, vx, vy float64) (float64, float64) {
 		sx, sy = sx/sl*birdForce, sy/sl*birdForce
 	}
 	return sx, sy
+}
+
+func (w *World) heightAt(x, y int) float64 {
+	hm := w.Terrain
+	if x < 0 {
+		x = 0
+	} else if x >= hm.W {
+		x = hm.W - 1
+	}
+	if y < 0 {
+		y = 0
+	} else if y >= hm.H {
+		y = hm.H - 1
+	}
+	return hm.At(x, y)
 }
 
 func wrapDelta(d, size float64) float64 {
